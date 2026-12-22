@@ -1,0 +1,130 @@
+/* ============================================================
+   senara — design tokens (ivory & brass)
+   Three layers: base -> semantic -> component
+   ============================================================ */
+:root {
+  /* ===== Base: warm paper neutrals ===== */
+  --color-neutral-0: #ffffff;
+  --color-neutral-50: #faf8f3;
+  --color-neutral-100: #f4f0e7;
+  --color-neutral-200: #eae4d6;
+  --color-neutral-300: #dad2c0;
+  --color-neutral-400: #b9b09b;
+  --color-neutral-500: #8f8775;
+  --color-neutral-600: #6b6455;
+  --color-neutral-700: #4a4538;
+  --color-neutral-800: #2c2921;
+  --color-neutral-900: #1b1913;
+
+  /* ===== Base: antique bronze accent ===== */
+  --color-bronze-50: #f8f1e3;
+  --color-bronze-100: #efe4ce;
+  --color-bronze-200: #e0cba6;
+  --color-bronze-300: #c9a874;
+  --color-bronze-400: #ae8850;
+  --color-bronze-500: #96723d;
+  --color-bronze-600: #7a5b2f;
+  --color-bronze-700: #5f4623;
+
+  /* ===== Base: semantic colors (light surface / deep text) ===== */
+  --color-success-surface: #e9f2ec;
+  --color-success-text: #2f6b4f;
+  --color-success-border: #bfd9ca;
+  --color-warning-surface: #fbf1de;
+  --color-warning-text: #8a5a12;
+  --color-warning-border: #e8d3a8;
+  --color-danger-surface: #f9e9e6;
+  --color-danger-text: #a03b2e;
+  --color-danger-border: #e7c2bc;
+  --color-info-surface: #e8f0f8;
+  --color-info-text: #2f5c8a;
+  --color-info-border: #c2d4e6;
+
+  /* ===== Base: spacing (4px grid) ===== */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  /* ===== Base: radius ===== */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  /* ===== Base: elevation (2 levels + modal) ===== */
+  --shadow-1: 0 1px 2px rgba(27, 25, 19, .06), 0 1px 3px rgba(27, 25, 19, .04);
+  --shadow-2: 0 12px 32px rgba(27, 25, 19, .10), 0 2px 6px rgba(27, 25, 19, .05);
+  --shadow-3: 0 24px 64px rgba(27, 25, 19, .18);
+
+  /* ===== Base: motion ===== */
+  --motion-fast: 150ms;
+  --motion-base: 220ms;
+  --motion-slow: 320ms;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+
+  /* ===== Base: type scale ===== */
+  --fs-display: 32px;
+  --fs-h2: 24px;
+  --fs-h3: 20px;
+  --fs-body-lg: 16px;
+  --fs-body: 14px;
+  --fs-ui: 13px;
+  --fs-caption: 12px;
+  --fs-micro: 11px;
+
+  --font-sans: 'Inter', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
+
+  /* ===== Semantic layer ===== */
+  --color-bg-page: var(--color-neutral-50);
+  --color-bg-sidebar: var(--color-neutral-100);
+  --color-bg-surface: var(--color-neutral-0);
+  --color-bg-subtle: var(--color-neutral-100);
+  --color-bg-hover: #fbf9f4;
+  --color-border-default: #e6dfd0;
+  --color-border-strong: #d2c9b6;
+  --color-border-row: #ede8dc;
+  --color-border-focus: var(--color-bronze-500);
+  --color-text-primary: var(--color-neutral-900);
+  --color-text-secondary: var(--color-neutral-600);
+  --color-text-tertiary: #736c5c;
+  --color-text-inverse: #ffffff;
+  --color-text-link: var(--color-bronze-600);
+  --color-accent: var(--color-bronze-600);
+  --color-accent-hover: var(--color-bronze-700);
+  --color-accent-soft: var(--color-bronze-50);
+  --color-focus-ring: rgba(122, 91, 47, .18);
+
+  /* ===== Component layer ===== */
+  --btn-primary-bg: var(--color-accent);
+  --btn-primary-bg-hover: var(--color-accent-hover);
+  --btn-primary-text: #ffffff;
+  --btn-secondary-bg: var(--color-neutral-0);
+  --btn-secondary-border: var(--color-border-strong);
+  --btn-secondary-text: var(--color-text-primary);
+  --input-bg: var(--color-neutral-0);
+  --input-border: var(--color-neutral-300);
+  --input-placeholder: #8f8775;
+  --input-height-sm: 32px;
+  --input-height-md: 40px;
+  --input-height-lg: 44px;
+  --nav-item-active-bg: var(--color-neutral-0);
+  --nav-item-active-bar: var(--color-bronze-500);
+  --badge-ok-bg: var(--color-success-surface);
+  --badge-ok-text: var(--color-success-text);
+  --badge-err-bg: var(--color-danger-surface);
+  --badge-err-text: var(--color-danger-text);
+  --badge-warn-bg: var(--color-warning-surface);
+  --badge-warn-text: var(--color-warning-text);
+  --badge-info-bg: var(--color-info-surface);
+  --badge-info-text: var(--color-info-text);
+  --chart-line: var(--color-bronze-600);
+  --chart-area: var(--color-bronze-100);
+  --chart-grid: var(--color-neutral-200);
+  --table-head-text: var(--color-text-tertiary);
+  --table-row-height: 48px;
+}

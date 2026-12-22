@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>控制台 · senara</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="/assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/tokens.css?v=25" />
+  <link rel="stylesheet" href="/assets/base.css?v=25" />
+  <link rel="stylesheet" href="/assets/components.css?v=25" />
+  <link rel="stylesheet" href="/assets/ui-kit.css?v=25" />
+  <link rel="stylesheet" href="/assets/chat.css?v=25" />
+  <link rel="stylesheet" href="/assets/admin.css?v=25" />
+</head>
+<body class="app">
+  <div class="app-shell">
+    <!-- ================= Sidebar ================= -->
+    <aside class="sidebar" id="sidebar">
+      <button class="sidebar-close" type="button" data-sidebar-close aria-label="关闭导航菜单">
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+      <a class="side-brand" href="/" title="返回首页">
+        <span class="monogram">s</span>
+        <span class="side-brand-text">
+          <span class="word">senara</span>
+          <span class="sub">管理控制台</span>
+        </span>
+      </a>
+
+      <nav class="side-nav" id="sideNav" aria-label="主导航">
+        <button class="nav-item active" data-view="overview" type="button">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.4"/><rect x="11" y="3" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.4"/><rect x="3" y="11" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.4"/><rect x="11" y="11" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.4"/></svg>
+          <span>概览</span>
+        </button>
+        <div class="nav-group-label">资源</div>
+        <button class="nav-item" data-view="tokens" type="button">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="7" cy="10" r="3.2" stroke="currentColor" stroke-width="1.4"/><path d="M10.2 10H17M14 10v2.6M17 10v2.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          <span>令牌</span>
+        </button>
+        <button class="nav-item" data-view="channels" type="button">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 5.5h12M4 10h12M4 14.5h12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="7.5" cy="5.5" r="1.7" fill="var(--color-bg-sidebar)" stroke="currentColor" stroke-width="1.4"/><circle cx="12.5" cy="10" r="1.7" fill="var(--color-bg-sidebar)" stroke="currentColor" stroke-width="1.4"/><circle cx="8.5" cy="14.5" r="1.7" fill="var(--color-bg-sidebar)" stroke="currentColor" stroke-width="1.4"/></svg>
+          <span>渠道</span>
+        </button>
+        <div class="nav-group-label">运营</div>
+        <button class="nav-item" data-view="users" type="button">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="7.5" cy="7" r="2.6" stroke="currentColor" stroke-width="1.4"/><path d="M2.8 16c.7-2.4 2.6-3.7 4.7-3.7s4 1.3 4.7 3.7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="14" cy="8" r="2" stroke="currentColor" stroke-width="1.3"/><path d="M13.5 12.6c1.8.2 3.1 1.2 3.7 3.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+          <span>用户</span>
+        </button>
+        <button class="nav-item" data-view="logs" type="button">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 5h12M4 10h8M4 15h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          <span>日志</span>
+        </button>
+        <div class="nav-group-label">工具</div>
+        <button class="nav-item" data-view="playground" type="button">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2.8l1.6 4.4 4.4 1.6-4.4 1.6L10 14.8 8.4 10.4 4 8.8l4.4-1.6L10 2.8z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/><path d="M15.6 13.2l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8z" fill="currentColor" opacity=".7"/></svg>
+          <span>Playground</span>
+        </button>
+        <div class="nav-group-label">系统</div>
+        <button class="nav-item" data-view="announcements" type="button">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 5.5h12v7H9.5L6 15.5v-3H4v-7z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M7 8.5h6M7 10.8h4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+          <span>公告</span>
+        </button>
+        <button class="nav-item" data-view="audit" type="button">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 3.5h7.5L15 6v10.5H5V3.5z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M7.5 9h5M7.5 12h3.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="13.5" cy="13.5" r="2.4" stroke="currentColor" stroke-width="1.3"/><path d="M15.3 15.3 17 17" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+          <span>审计</span>
+        </button>
+        <button class="nav-item" data-view="sessions" type="button">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3" y="4" width="14" height="9" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M7 16h6M10 13v3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          <span>会话</span>
+        </button>
+        <button class="nav-item" data-view="settings" type="button">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="2.6" stroke="currentColor" stroke-width="1.4"/><path d="M10 2.6v2M10 15.4v2M2.6 10h2M15.4 10h2M4.8 4.8l1.4 1.4M13.8 13.8l1.4 1.4M15.2 4.8l-1.4 1.4M6.2 13.8l-1.4 1.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          <span>设置</span>
+        </button>
+      </nav>
+
+      <div class="side-foot">
+        <div class="side-status"><i class="dot ok" id="sideDot"></i><span id="sideStatus">运行中</span></div>
+        <button class="nav-item nav-exit" id="logoutBtn" type="button">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M8 3.5H5a1.5 1.5 0 0 0-1.5 1.5v10A1.5 1.5 0 0 0 5 16.5h3M12.5 13.5 16 10l-3.5-3.5M16 10H8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>退出登录</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ================= Main ================= -->
+    <div class="main">
+      <header class="topbar">
+        <button class="topbar-menu" type="button" data-sidebar-toggle aria-controls="sidebar" aria-expanded="false" aria-label="打开导航菜单">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
+        <div class="topbar-title">
+          <h1 id="pageTitle">概览</h1>
+          <p id="pageSub">今日用量与系统运行状态</p>
+        </div>
+        <div class="topbar-right">
+          <button class="cmdk-trigger" id="cmdkBtn" type="button" title="快速跳转（Ctrl / ⌘ + K）" aria-label="快速跳转">
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.2" stroke="currentColor" stroke-width="1.3"/><path d="m10.2 10.2 3 3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+            <span>快速跳转</span>
+            <kbd>Ctrl K</kbd>
+          </button>
+          <span class="clock" id="clock">—</span>
+          <span class="badge gold mono">v5.0</span>
+        </div>
+      </header>
+
+      <main class="views" id="views">
+        <!-- ============ 概览 ============ -->
+        <section class="view active" id="view-overview">
+          <div class="stat-grid">
+            <article class="stat-card">
+              <div class="stat-head"><span class="stat-label">今日请求</span><span class="stat-glyph">01</span></div>
+              <div class="stat-value" id="stRequests">—</div>
+              <div class="stat-foot" id="stRequestsFoot">—</div>
+            </article>
+            <article class="stat-card">
+              <div class="stat-head"><span class="stat-label">今日 Token</span><span class="stat-glyph">02</span></div>
+              <div class="stat-value" id="stTokens">—</div>
+              <div class="stat-foot" id="stTokensFoot">—</div>
+            </article>
+            <article class="stat-card">
+              <div class="stat-head"><span class="stat-label">平均耗时</span><span class="stat-glyph">03</span></div>
+              <div class="stat-value" id="stLatency">—</div>
+              <div class="stat-foot" id="stLatencyFoot">—</div>
+            </article>
+            <article class="stat-card">
+              <div class="stat-head"><span class="stat-label">成功率</span><span class="stat-glyph">04</span></div>
+              <div class="stat-value" id="stSuccess">—</div>
+              <div class="stat-foot" id="stSuccessFoot">—</div>
+            </article>
+          </div>
+
+          <div class="grid-2">
+            <section class="card chart-card">
+              <div class="card-head">
+                <div><h3 id="ovChartTitle">近 7 日请求</h3><p class="card-sub" id="chartSub">每日调用次数</p></div>
+                <div class="chart-tools">
+                  <span class="range-seg" role="group" aria-label="统计范围">
+                    <button type="button" class="js-range active" data-days="7">7 天</button>
+                    <button type="button" class="js-range" data-days="30">30 天</button>
+                  </span>
+                  <span class="badge" id="chartTotal">—</span>
+                </div>
+              </div>
+              <div class="chart" id="chart"></div>
+            </section>
+            <section class="card">
+              <div class="card-head">
+                <div><h3>渠道状态</h3><p class="card-sub">上游健康与延迟</p></div>
+                <button class="btn-link" data-goto="channels" type="button">管理 →</button>
+              </div>
+              <div class="ov-channels" id="ovChannels"></div>
+            </section>
+          </div>
+
+          <div class="grid-2 grid-2-even">
+            <section class="card">
+              <div class="card-head">
+                <div><h3>最近请求</h3><p class="card-sub">最新 6 条调用记录</p></div>
+                <button class="btn-link" data-goto="logs" type="button">全部日志 →</button>
+              </div>
+              <div class="table-wrap" id="ovRecent"></div>
+            </section>
+            <section class="card endpoint-card">
+              <div class="card-head">
+                <div><h3>接入信息</h3><p class="card-sub">OpenAI 兼容端点</p></div>
+              </div>
+              <div class="endpoint-row">
+                <span class="endpoint-k">BASE URL</span>
+                <div class="endpoint-v"><code id="epBase">—</code><button class="copy-btn" data-copy-target="epBase" type="button">复制</button></div>
+              </div>
+              <div class="endpoint-row">
+                <span class="endpoint-k">AUTH</span>
+                <div class="endpoint-v"><code>Authorization: Bearer sk-…</code></div>
+              </div>
+              <div class="endpoint-row">
+                <span class="endpoint-k">MODELS</span>
+                <div class="endpoint-v" id="epModels">—</div>
+              </div>
+              <pre class="endpoint-code" id="epCurl">—</pre>
+            </section>
+          </div>
+
+          <div class="grid-2 grid-2-even" style="margin-top:16px">
+            <section class="card">
+              <div class="card-head">
+                <div><h3>模型用量分布</h3><p class="card-sub" id="ovModelsSub">按模型统计请求数与 Token</p></div>
+              </div>
+              <div class="table-wrap" id="ovModels"></div>
+            </section>
+            <section class="card">
+              <div class="card-head">
+                <div><h3>活跃学生 Top</h3><p class="card-sub">学生门户与令牌调用排行</p></div>
+              </div>
+              <div class="table-wrap" id="ovTopUsers"></div>
+            </section>
+          </div>
+        </section>
+
+        <!-- ============ 令牌 ============ -->
+        <section class="view" id="view-tokens">
+          <div class="view-head">
+            <div>
+              <h3>访问令牌</h3>
+              <p class="view-desc">用于外部客户端调用 <code>/v1</code> 接口；完整密钥加密托管，可随时复制，请妥善保管。</p>
+            </div>
+            <button class="btn btn-primary btn-sm" id="newTokenBtn" type="button">＋ 新建令牌</button>
+          </div>
+          <div class="card table-card">
+            <div class="table-wrap" id="tokenTable"></div>
+          </div>
+        </section>
+
+        <!-- ============ 渠道 ============ -->
+        <section class="view" id="view-channels">
+          <div class="view-head">
+            <div>
+              <h3>上游渠道</h3>
+              <p class="view-desc">按优先级排序、同级按权重随机；请求失败自动尝试下一个可用渠道。</p>
+            </div>
+            <button class="btn btn-primary btn-sm" id="newChannelBtn" type="button">＋ 新建渠道</button>
+          </div>
+          <div class="channel-list" id="channelList"></div>
+        </section>
+
+        <!-- ============ 用户 ============ -->
+        <section class="view" id="view-users">
+          <div class="view-head">
+            <div>
+              <h3>学生用户</h3>
+              <p class="view-desc">通过统一身份认证登录过的学生。禁用后无法登录、已有令牌立即失效；踢下线会清除其统一认证会话，需重新验证。</p>
+            </div>
+            <span class="badge gold" id="userCount">—</span>
+          </div>
+          <div class="card table-card">
+            <div class="table-wrap" id="userTable"></div>
+          </div>
+        </section>
+
+        <!-- ============ 日志 ============ -->
+        <section class="view" id="view-logs">
+          <div class="filters">
+            <div class="filter-field">
+              <label for="logStatus">状态</label>
+              <select id="logStatus">
+                <option value="all">全部</option>
+                <option value="ok">成功</option>
+                <option value="err">异常</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="logToken">令牌</label>
+              <select id="logToken"><option value="">全部令牌</option></select>
+            </div>
+            <div class="filter-field">
+              <label for="logModel">模型</label>
+              <input id="logModel" type="text" placeholder="如 deepseek-r1" />
+            </div>
+            <div class="filter-field">
+              <label for="logSource">来源</label>
+              <select id="logSource">
+                <option value="">全部来源</option>
+                <option value="portal">门户对话</option>
+                <option value="api">API</option>
+                <option value="playground">Playground</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="logUser">用户</label>
+              <select id="logUser"><option value="">全部用户</option></select>
+            </div>
+            <div class="filter-actions">
+              <button class="btn btn-ghost btn-sm" id="logApply" type="button">筛选</button>
+              <button class="btn-link" id="logReset" type="button">重置</button>
+              <button class="btn-link" id="logExport" type="button" title="按当前筛选导出最近 10000 条日志">导出 CSV</button>
+            </div>
+          </div>
+          <div class="card table-card">
+            <div class="table-wrap" id="logTable"></div>
+            <div class="pager" id="logPager"></div>
+          </div>
+        </section>
+
+        <!-- ============ Playground ============ -->
+        <section class="view" id="view-playground">
+          <div class="pg-toolbar">
+            <div class="pg-ctl">
+              <label for="pgModel">模型</label>
+              <select id="pgModel"></select>
+            </div>
+            <div class="pg-ctl">
+              <label for="pgTemp">温度 <span id="pgTempVal">0.7</span></label>
+              <input id="pgTemp" type="range" min="0" max="1.5" step="0.1" value="0.7" data-no-ui />
+            </div>
+            <div class="pg-ctl pg-ctl-narrow">
+              <label for="pgMax">Max tokens</label>
+              <input id="pgMax" type="number" min="1" max="8192" step="1" value="1024" />
+            </div>
+            <div class="pg-actions">
+              <button class="btn-link" id="pgExport" type="button">导出</button>
+              <button class="btn-link pg-clear" id="pgClear" type="button">清空对话</button>
+            </div>
+          </div>
+
+          <details class="pg-sys">
+            <summary>System Prompt（可选）</summary>
+            <textarea id="pgSystem" rows="2" placeholder="设定助手的角色或语气…"></textarea>
+          </details>
+
+          <div class="pg-chat" id="pgChat">
+            <div class="pg-empty" id="pgEmpty">
+              <span class="pg-empty-mark">s</span>
+              <p class="pg-empty-title">开始一段安静的对话。</p>
+              <p class="pg-empty-sub">选择模型并输入消息，流式响应会实时出现在这里。</p>
+            </div>
+          </div>
+
+          <form class="pg-composer" id="pgForm">
+            <textarea id="pgInput" rows="1" placeholder="输入消息…（Enter 发送，Shift + Enter 换行）" data-placeholder-mobile="输入消息…"></textarea>
+            <button class="pg-send" id="pgSend" type="submit" title="发送" aria-label="发送">
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 15.5v-11M5 9.5l5-5 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button class="pg-stop" id="pgStop" type="button" hidden>停止</button>
+          </form>
+          <div class="pg-meta" id="pgMeta"></div>
+        </section>
+
+        <!-- ============ 公告 ============ -->
+        <section class="view" id="view-announcements">
+          <div class="view-head">
+            <div>
+              <h3>系统公告</h3>
+              <p class="view-desc">启用的公告会显示在学生门户顶部横幅；可设置过期时间自动下线。</p>
+            </div>
+            <button class="btn btn-primary btn-sm" id="newAnnBtn" type="button">＋ 新建公告</button>
+          </div>
+          <div class="channel-list" id="annList"></div>
+        </section>
+
+        <!-- ============ 审计 ============ -->
+        <section class="view" id="view-audit">
+          <div class="view-head">
+            <div>
+              <h3>审计日志</h3>
+              <p class="view-desc">管理员与管理 API 令牌的写操作记录（登录、令牌、渠道、用户、设置等）。</p>
+            </div>
+            <span class="badge gold" id="auditCount">—</span>
+          </div>
+          <div class="card table-card">
+            <div class="filters">
+              <div class="filter-field">
+                <label for="auditAction">动作</label>
+                <select id="auditAction"><option value="">全部动作</option></select>
+              </div>
+              <div class="filter-field" style="flex:1">
+                <label for="auditQ">搜索</label>
+                <input id="auditQ" type="text" placeholder="目标 / 详情 / 操作者" />
+              </div>
+              <div class="filter-actions">
+                <button class="btn btn-primary btn-sm" id="auditApply" type="button">筛选</button>
+                <button class="btn-link" id="auditReset" type="button">重置</button>
+              </div>
+            </div>
+            <div class="table-wrap" id="auditTable"></div>
+            <div class="pager" id="auditPager"></div>
+          </div>
+        </section>
+
+        <!-- ============ 会话 ============ -->
+        <section class="view" id="view-sessions">
+          <div class="view-head">
+            <div>
+              <h3>登录会话</h3>
+              <p class="view-desc">当前有效的管理员控制台会话与学生门户会话；可单独注销任意一条（踢下线）。</p>
+            </div>
+            <button class="btn btn-ghost btn-sm" id="sessionsRefresh" type="button">刷新</button>
+          </div>
+          <div class="card table-card">
+            <div class="card-head" style="padding:16px 18px 0"><div><h3>管理员会话</h3><p class="card-sub">Cookie 登录凭证（7 天有效）</p></div></div>
+            <div class="table-wrap" id="adminSessionTable"></div>
+          </div>
+          <div class="card table-card" style="margin-top:16px">
+            <div class="card-head" style="padding:16px 18px 0"><div><h3>学生会话</h3><p class="card-sub">统一认证登录后的门户会话</p></div></div>
+            <div class="table-wrap" id="studentSessionTable"></div>
+          </div>
+        </section>
+
+        <!-- ============ 设置 ============ -->
+        <section class="view" id="view-settings">
+          <div class="account-grid">
+            <section class="card">
+              <div class="card-head"><div><h3>修改管理员密码</h3><p class="card-sub">新密码以 scrypt 哈希保存在数据库；修改后立即生效，下次登录用新密码。</p></div></div>
+              <form id="pwdForm" novalidate>
+                <div class="form-row"><label for="pwdCur">当前密码</label><input id="pwdCur" type="password" autocomplete="current-password" placeholder="当前控制台密码" required /></div>
+                <div class="form-row"><label for="pwdNew">新密码（至少 6 位）</label><input id="pwdNew" type="password" autocomplete="new-password" placeholder="新密码" required /></div>
+                <div class="form-row"><label for="pwdNew2">确认新密码</label><input id="pwdNew2" type="password" autocomplete="new-password" placeholder="再输入一次" required /></div>
+                <p class="form-error" id="pwdError"></p>
+                <button class="btn btn-primary btn-sm" type="submit" id="pwdBtn">更新密码</button>
+              </form>
+            </section>
+            <section class="card">
+              <div class="card-head"><div><h3>系统信息</h3><p class="card-sub">当前部署的运行时状态</p></div></div>
+              <div class="kv"><span>服务版本</span><b>senara v5.0</b></div>
+              <div class="kv"><span>监听地址</span><b class="td-mono">127.0.0.1:9000</b></div>
+              <div class="kv"><span>已运行</span><b id="sysUptime">—</b></div>
+              <div class="kv"><span>数据存储</span><b class="td-mono">SQLite · data/relay.db</b></div>
+              <div class="kv"><span>上游适配</span><b>CAS + Dify SSE → OpenAI SSE</b></div>
+              <div class="kv"><span>学生并发上限</span><b>2 个进行中的请求 / 学生</b></div>
+              <div class="kv"><span>令牌限额</span><b>每分钟请求 / 周期 Token / 并发 / 模型与 IP 白名单 / 过期时间</b></div>
+              <div class="kv"><span>渠道冷却</span><b>连续失败 3 次进入冷却，成功后自动恢复</b></div>
+              <div class="kv"><span>日志保留</span><b>按天聚合 + 定期清理</b></div>
+            </section>
+          </div>
+
+          <section class="card" style="margin-top:16px">
+            <div class="card-head"><div><h3>日志保留与渠道冷却</h3><p class="card-sub">日志超过保留天数会被自动清理（趋势统计已按天聚合，不受影响）；渠道连续失败达到 3 次后在冷却期内不再优先被选中。</p></div></div>
+            <div class="form-grid-2">
+              <div class="form-row"><label for="setRetention">日志保留天数（0 = 永久保留）</label><input id="setRetention" type="number" min="0" max="3650" value="30"></div>
+              <div class="form-row"><label for="setCooldown">渠道冷却时长（秒，5–3600）</label><input id="setCooldown" type="number" min="5" max="3600" value="60"></div>
+            </div>
+            <button class="btn btn-primary btn-sm" type="button" id="saveSettingsBtn">保存设置</button>
+          </section>
+
+          <div class="account-grid" style="margin-top:16px">
+            <section class="card">
+              <div class="card-head">
+                <div><h3>内容过滤与响应缓存</h3><p class="card-sub">敏感词命中会直接拒绝（400 content_blocked）；缓存只作用于非流式请求，命中时标记 CACHE。</p></div>
+              </div>
+              <div class="form-row"><label for="setBlocked">敏感词（每行或逗号分隔，留空不启用）</label><textarea id="setBlocked" rows="4" placeholder="每行一个词"></textarea></div>
+              <div class="form-row"><label for="setCacheTtl">响应缓存 TTL（秒，0 = 关闭）</label><input id="setCacheTtl" type="number" min="0" max="3600" value="0"></div>
+              <button class="btn btn-primary btn-sm" type="button" id="saveContentBtn">保存内容设置</button>
+            </section>
+            <section class="card">
+              <div class="card-head">
+                <div><h3>告警 Webhook</h3><p class="card-sub">渠道离线/冷却、近 10 分钟错误率超阈值时 POST JSON（兼容企业微信/钉钉 text 格式）。</p></div>
+              </div>
+              <div class="form-row"><label for="setWebhook">Webhook URL（留空不启用）</label><input id="setWebhook" type="url" placeholder="https://example.com/webhook"></div>
+              <div class="form-row"><label for="setErrRate">错误率阈值（%，0 = 关闭，近 10 分钟至少 5 次才判定）</label><input id="setErrRate" type="number" min="0" max="100" value="0"></div>
+              <div class="toolbar-inline">
+                <button class="btn btn-primary btn-sm" type="button" id="saveAlertBtn">保存告警设置</button>
+                <button class="btn btn-ghost btn-sm" type="button" id="testAlertBtn">发送测试</button>
+              </div>
+            </section>
+          </div>
+
+          <div class="account-grid" style="margin-top:16px">
+            <section class="card">
+              <div class="card-head">
+                <div><h3>模型定价</h3><p class="card-sub">单位：每 100 万 Token 的价格（CNY）；用于估算日志与概览里的费用（cost_est）。</p></div>
+              </div>
+              <div class="table-wrap" id="priceTable"></div>
+            </section>
+            <section class="card">
+              <div class="card-head">
+                <div><h3>管理 API 令牌</h3><p class="card-sub">以 Authorization: Bearer sk-adm-… 调用 /api/* 管理接口，用于脚本与自动化；不能调用 /v1 聊天接口。</p></div>
+                <button class="btn btn-primary btn-sm" id="newAdminTokenBtn" type="button">＋ 新建</button>
+              </div>
+              <div class="table-wrap" id="adminTokenTable"></div>
+            </section>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="sidebar-scrim" id="sidebarScrim" hidden></div>
+  <div id="cmdkRoot"></div>
+  <div id="modalRoot"></div>
+  <div id="toastRoot" class="toast-root" aria-live="polite"></div>
+
+  <script src="/assets/ui-kit.js?v=25"></script>
+  <script src="/assets/markdown.js?v=25"></script>
+  <script src="/assets/admin.js?v=25"></script>
+</body>
+</html>

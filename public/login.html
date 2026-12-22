@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#faf8f3" />
+  <title>登录 · senara</title>
+  <meta name="description" content="senara 登录 — 使用广州大学统一身份认证进入 DeepSeek-R1 对话与 API 门户。" />
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="/assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/inter-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/tokens.css?v=17" />
+  <link rel="stylesheet" href="/assets/base.css?v=17" />
+  <link rel="stylesheet" href="/assets/components.css?v=17" />
+  <link rel="stylesheet" href="/assets/ui-kit.css?v=17" />
+  <link rel="stylesheet" href="/assets/landing.css?v=18" />
+</head>
+<body class="landing">
+  <main class="split">
+    <section class="auth-pane">
+      <div class="auth-card" id="authCard">
+        <!-- 学生统一账号登录 -->
+        <div id="studentPane">
+          <p class="eyebrow">统一身份认证</p>
+          <h2 class="auth-title">学生统一账号登录</h2>
+          <p class="auth-sub">使用广州大学统一身份认证（学号 + 密码）。密码用于换取登录会话；开启自动续期后会以密文保存在服务器，可随时在门户关闭并清除。</p>
+
+          <form id="studentForm" autocomplete="on" novalidate>
+            <div class="field">
+              <label for="studentId">学号</label>
+              <input id="studentId" name="student_id" type="text" inputmode="numeric" autocomplete="username" placeholder="输入学号" spellcheck="false" required />
+            </div>
+            <div class="field">
+              <label for="studentPassword">统一认证密码</label>
+              <input id="studentPassword" name="password" type="password" autocomplete="current-password" placeholder="输入统一认证密码" spellcheck="false" required />
+            </div>
+            <p class="form-error" id="studentError" role="alert" aria-live="polite"></p>
+            <button class="btn btn-primary btn-block" id="studentBtn" type="submit">
+              <span>登录并进入门户</span>
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </form>
+
+          <div class="auth-trust">
+            <i class="dot ok tiny"></i>
+            <span>由学校 CAS 统一验证 · 会话闲置 15 分钟失效，活动自动续期</span>
+          </div>
+        </div>
+
+        <!-- 管理员登录 -->
+        <div id="adminPane" hidden>
+          <p class="eyebrow">控制台入口</p>
+          <h2 class="auth-title">管理员登录</h2>
+          <p class="auth-sub">输入控制台密码，管理渠道、令牌、用户与全局日志。</p>
+
+          <form id="adminForm" autocomplete="off" novalidate>
+            <div class="field">
+              <label for="adminPassword">控制台密码</label>
+              <input id="adminPassword" name="password" type="password" autocomplete="current-password" placeholder="输入控制台密码" spellcheck="false" required />
+            </div>
+            <p class="form-error" id="adminError" role="alert" aria-live="polite"></p>
+            <button class="btn btn-primary btn-block" id="adminBtn" type="submit">
+              <span>进入管理控制台</span>
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </form>
+        </div>
+
+        <div class="auth-switch">
+          <button type="button" class="btn-link" id="toAdminBtn">管理员入口 →</button>
+          <button type="button" class="btn-link" id="toStudentBtn" hidden>← 返回学生登录</button>
+        </div>
+      </div>
+      <p class="auth-credit"><a href="/">← 返回介绍页</a><span class="credit-sep" aria-hidden="true">·</span>senara · v5.0 · 为安静的求索而设</p>
+    </section>
+  </main>
+
+  <script src="/assets/ui-kit.js?v=17"></script>
+  <script src="/assets/landing.js?v=17"></script>
+</body>
+</html>

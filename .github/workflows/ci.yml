@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Syntax & smoke (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, windows-latest, macos-latest ]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Show Node version
+        run: node --version
+
+      - name: Syntax check
+        shell: bash
+        run: |
+          set -euo pipefail
+          count=0
+          for f in server.mjs src/*.mjs upstream/*.js public/sw.js; do
+            node --check "$f"
+            count=$((count + 1))
+          done
+          echo "Syntax OK: $count files"
+
+      - name: Smoke test (start server, GET /healthz)
+        shell: bash
+        run: |
+          set -euo pipefail
+          workdir="$(mktemp -d)"
+          cp -r server.mjs src upstream public package.json "$workdir/"
+          cd "$workdir"
+          export PORT=19000
+          export HOST=127.0.0.1
+          export ADMIN_PASSWORD=ci-smoke-test
+          export BRAND_NAME=senara
+          node --disable-warning=ExperimentalWarning server.mjs > server.log 2>&1 &
+          pid=$!
+          ok=0
+          code=""
+          for i in $(seq 1 40); do
+            code="$(curl -s -o healthz.json -w '%{http_code}' http://127.0.0.1:19000/healthz || true)"
+            if [ "$code" = "200" ]; then ok=1; break; fi
+            sleep 0.5
+          done
+          echo "--- server.log ---"
+          cat server.log || true
+          echo "--- healthz (HTTP $code) ---"
+          cat healthz.json || true
+          kill "$pid" 2>/dev/null || true
+          if [ "$ok" != "1" ]; then
+            echo "Smoke test failed: /healthz did not return 200" >&2
+            exit 1
+          fi
+          body="$(cat healthz.json)"
+          case "$body" in
+            *'"ok":true'*) echo "Smoke test passed" ;;
+            *) echo "Unexpected /healthz body: $body" >&2; exit 1 ;;
+          esac

@@ -1,0 +1,308 @@
+/* ============================================================
+   senara — bespoke controls (light skin)
+   select menu, date-time picker, number stepper, range, tooltip
+   ============================================================ */
+
+/* ---------- custom select menu ---------- */
+.selx-menu {
+  position: fixed;
+  z-index: 110;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 4px;
+  background: #fff;
+  border: 1px solid var(--color-border-default);
+  border-radius: 10px;
+  box-shadow: var(--shadow-2);
+  animation: fadeUp 140ms var(--ease);
+}
+.selx-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: var(--fs-caption);
+  text-align: left;
+  color: var(--color-text-primary);
+  line-height: 1.4;
+}
+.selx-item:hover, .selx-item.active { background: var(--color-bg-hover); }
+.selx-item.selected { background: var(--color-bronze-50); color: var(--color-bronze-700); font-weight: 500; }
+.selx-item:disabled { color: var(--color-neutral-400); cursor: not-allowed; }
+.selx-check { width: 12px; height: 12px; flex: none; color: var(--color-bronze-600); }
+
+/* ---------- date-time picker ---------- */
+.dtx { position: relative; display: block; }
+.dtx-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: var(--input-height-md);
+  padding: 0 12px;
+  background: #fff;
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-ui);
+  text-align: left;
+  color: var(--color-text-primary);
+  transition: border-color var(--motion-fast) var(--ease), box-shadow var(--motion-fast) var(--ease);
+}
+.dtx-trigger:hover { border-color: var(--color-neutral-400); }
+.dtx-trigger.open, .dtx-trigger:focus-visible {
+  border-color: var(--color-border-focus);
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
+  outline: none;
+}
+.dtx-trigger .dtx-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.dtx-trigger.is-empty .dtx-text { color: var(--input-placeholder); }
+.dtx-trigger svg { width: 15px; height: 15px; flex: none; color: var(--color-text-tertiary); }
+
+.dtx-panel {
+  position: fixed;
+  z-index: 110;
+  width: 286px;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid var(--color-border-default);
+  border-radius: 12px;
+  box-shadow: var(--shadow-2);
+  animation: fadeUp 140ms var(--ease);
+}
+.dtx-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.dtx-title { display: flex; align-items: baseline; gap: 6px; }
+.dtx-month { font-size: var(--fs-ui); font-weight: 500; }
+.dtx-year { font-size: var(--fs-caption); color: var(--color-text-tertiary); font-variant-numeric: tabular-nums; }
+.dtx-navs { display: flex; gap: 2px; }
+.dtx-nav {
+  width: 24px; height: 24px;
+  border-radius: 6px;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  line-height: 1;
+}
+.dtx-nav:hover { background: var(--color-bg-hover); color: var(--color-text-primary); }
+
+.dtx-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); margin-bottom: 4px; }
+.dtx-weekdays span {
+  text-align: center;
+  font-size: var(--fs-micro);
+  color: var(--color-text-tertiary);
+  padding: 4px 0;
+}
+.dtx-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.dtx-day {
+  height: 30px;
+  border-radius: 6px;
+  font-size: var(--fs-caption);
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.dtx-day:hover { background: var(--color-bg-hover); }
+.dtx-day.other { color: var(--color-neutral-400); }
+.dtx-day.today { box-shadow: inset 0 0 0 1px var(--color-bronze-400); }
+.dtx-day.selected { background: var(--color-bronze-600); color: #fff; font-weight: 500; }
+
+.dtx-time {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border-row);
+}
+.dtx-time-label { font-size: var(--fs-caption); color: var(--color-text-secondary); }
+.dtx-time-fields { display: flex; align-items: center; gap: 4px; }
+.dtx-time-fields input {
+  width: 46px !important;
+  height: 28px !important;
+  padding: 0 4px !important;
+  text-align: center;
+  font-size: var(--fs-caption) !important;
+  font-variant-numeric: tabular-nums;
+}
+.dtx-time-fields i { font-style: normal; color: var(--color-text-tertiary); }
+
+.dtx-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.dtx-chip {
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--color-border-default);
+  border-radius: 999px;
+  background: #fff;
+  font-size: var(--fs-micro);
+  color: var(--color-text-secondary);
+}
+.dtx-chip:hover { border-color: var(--color-bronze-400); color: var(--color-bronze-700); }
+
+.dtx-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border-row);
+}
+.dtx-foot-right { display: flex; align-items: center; gap: 4px; }
+.dtx-link { padding: 4px 6px; font-size: var(--fs-caption); color: var(--color-text-secondary); border-radius: 6px; }
+.dtx-link:hover { color: var(--color-text-primary); background: var(--color-bg-hover); }
+.dtx-ok {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 6px;
+  background: var(--color-bronze-600);
+  color: #fff;
+  font-size: var(--fs-caption);
+  font-weight: 500;
+}
+.dtx-ok:hover { background: var(--color-bronze-700); }
+
+/* ---------- number stepper ---------- */
+.numx { position: relative; display: inline-flex; width: 100%; }
+.numx input[type="number"] { padding-right: 30px; }
+.numx-btns {
+  position: absolute;
+  top: 1px; right: 1px; bottom: 1px;
+  width: 26px;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--color-border-default);
+  overflow: hidden;
+  border-radius: 0 7px 7px 0;
+}
+.numx-btns button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-tertiary);
+  background: transparent;
+}
+.numx-btns button:first-child { border-bottom: 1px solid var(--color-border-default); }
+.numx-btns button:hover { background: var(--color-bg-hover); color: var(--color-bronze-700); }
+.numx-btns svg { width: 10px; height: 10px; }
+
+/* form tweaks for wrapped controls */
+.form-row .numx { display: block; }
+.form-row .dtx { display: block; }
+.pg-ctl .numx { display: inline-flex; width: 100%; }
+.filter-field .numx { display: block; }
+.filters .dtx-trigger { height: 34px; font-size: var(--fs-caption); }
+
+/* ---------- range slider ---------- */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 120px;
+  height: 18px;
+  background: transparent;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--color-bronze-600) 0%, var(--color-bronze-600) var(--pct, 50%), var(--color-neutral-200) var(--pct, 50%), var(--color-neutral-200) 100%);
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px; height: 14px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--color-bronze-600);
+  box-shadow: 0 1px 2px rgba(27, 25, 19, .18);
+}
+input[type="range"]::-moz-range-track { height: 4px; border-radius: 999px; background: var(--color-neutral-200); }
+input[type="range"]::-moz-range-progress { height: 4px; border-radius: 999px; background: var(--color-bronze-600); }
+input[type="range"]::-moz-range-thumb {
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--color-bronze-600);
+}
+input[type="range"]:focus-visible { outline: none; }
+input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--color-focus-ring); }
+
+/* ---------- textarea shell (.tax wraps advanced/system prompt textarea) ---------- */
+.tax {
+  position: relative;
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius-md);
+  background: #fff;
+  transition: border-color var(--motion-fast) var(--ease), box-shadow var(--motion-fast) var(--ease);
+}
+.tax:focus-within { border-color: var(--color-border-focus); box-shadow: 0 0 0 3px var(--color-focus-ring); }
+.tax textarea,
+.pg-advanced textarea,
+.pg-sys textarea {
+  display: block;
+  width: 100%;
+  margin: 0 !important;
+  padding: 9px 11px !important;
+  border: 0 !important;
+  border-radius: var(--radius-md) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 12.5px;
+  line-height: 1.7;
+  resize: vertical;
+  min-height: 58px;
+  color: var(--color-text-primary);
+}
+.tax textarea:focus { outline: none; box-shadow: none !important; }
+
+/* ---------- details summary ---------- */
+details > summary { list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+.pg-sys summary, .pg-advanced summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+  color: var(--color-text-secondary);
+}
+.pg-sys summary:focus-visible, .pg-advanced summary:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 3px; border-radius: 4px; }
+
+/* ---------- bespoke tooltip ---------- */
+.tipx {
+  position: fixed;
+  z-index: 130;
+  max-width: min(280px, calc(100vw - 16px));
+  padding: 7px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-default);
+  background: #fff;
+  box-shadow: var(--shadow-2);
+  color: var(--color-text-primary);
+  font-size: var(--fs-caption);
+  line-height: 1.55;
+  pointer-events: none;
+  animation: tipxIn 140ms var(--ease);
+}
+@keyframes tipxIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ---------- mobile controls ---------- */
+@media (max-width: 860px) {
+  .selx-menu { max-width: calc(100vw - 16px); max-height: min(320px, 50dvh); }
+  .selx-item { min-height: 40px; font-size: 14px; }
+  .dtx-panel { max-width: calc(100vw - 16px); }
+  .dtx-nav { width: 32px; height: 32px; }
+  .dtx-day { height: 36px; }
+  .dtx-chip { height: 32px; padding: 0 10px; }
+  .numx-btns { width: 32px; }
+}
