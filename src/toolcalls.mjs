@@ -1,20 +1,29 @@
 // ============================================================
 // 流式工具调用解析器
 // 主标记：[[TOOL_CALL]]{"name":"x","arguments":{...}}[[/TOOL_CALL]]
-// 同时兼容旧的 <tool_call> ... </tool_call> 输出。
-// 支持：
-//   1. [[TOOL_CALL]]{"name":"x","arguments":{...}}[[/TOOL_CALL]]
-//   2. 标记内 <function=x>{"a":1}</function>（DeepSeek 原生风格）
-//   3. 标记内 <function=x><parameter=a>1</parameter></function>
-//   4. <function name="x">...</function> / <function=x>...</function>
-//   5. 一个标签内多个 function、``` 代码围栏包裹、非法 JSON 降级为文本
+// 兼容：
+//   - 单括号 [TOOL_CALL] / [/TOOL_CALL]
+//   - 旧 <tool_call> / </tool_call>
+//   - 模型仿写对话历史时误用的结束标记（</previous_tool_call>、[[/tool_call]] 等）
+//   - 结束标记缺失：JSON 对象一闭合就立即产出工具调用
+//   - 同一标签内连续多个 JSON 调用 / JSON 数组
+//   - <function=x>...</function> / <parameter=a>1</parameter>
+//   - 非法 JSON 降级为文本
 // ============================================================
 
 export const TOOL_CALL_OPEN = '[[TOOL_CALL]]';
 export const TOOL_CALL_CLOSE = '[[/TOOL_CALL]]';
-const LEGACY_OPEN = '<tool_call>';
-const LEGACY_CLOSE = '</tool_call>';
-const OPEN_TAGS = [TOOL_CALL_OPEN, LEGACY_OPEN];
+
+const OPEN_TOKENS = ['[[TOOL_CALL]]', '<tool_call>', '[TOOL_CALL]'];
+const CLOSE_TOKENS = [
+  '[[/TOOL_CALL]]',
+  '[[/tool_call]]',
+  '</previous_tool_call>',
+  '[/TOOL_CALL]',
+  '</tool_call>',
+  '[/tool_call]',
+];
+const ALL_TOKENS = [...OPEN_TOKENS, ...CLOSE_TOKENS];
 
 function stripFence(s) {
   let t = String(s || '').trim();
@@ -75,19 +84,111 @@ function normalizeCall(name, rawArgs) {
   return { name: name.trim().slice(0, 64), arguments: args };
 }
 
+function callFromObject(obj) {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return null;
+  const name = obj.name || obj.function || obj.tool || obj.tool_name;
+  let args = obj.arguments ?? obj.args ?? obj.parameters ?? obj.input;
+  if (args === undefined) {
+    const rest = Object.assign({}, obj);
+    delete rest.name;
+    delete rest.function;
+    delete rest.tool;
+    delete rest.tool_name;
+    args = rest;
+  }
+  const fnName = typeof name === 'object' && name ? (name.name || '') : name;
+  return normalizeCall(fnName, args);
+}
+
+// 从 s[start]（'{' 或 '['）开始扫描一个完整 JSON 值的结束位置（不含），未闭合返回 -1
+function scanJsonValueEnd(s, start) {
+  const open = s[start];
+  if (open !== '{' && open !== '[') return -1;
+  const close = open === '{' ? '}' : ']';
+  let depth = 0;
+  let inStr = false;
+  let esc = false;
+  for (let i = start; i < s.length; i++) {
+    const ch = s[i];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (ch === '\\') esc = true;
+      else if (ch === '"') inStr = false;
+      continue;
+    }
+    if (ch === '"') { inStr = true; continue; }
+    if (ch === open) depth++;
+    else if (ch === close) {
+      depth--;
+      if (depth === 0) return i + 1;
+    }
+  }
+  return -1;
+}
+
+// 单括号变体在流式场景下可能只是双括号标记 [[...]] 尚未收全时的前缀，
+// 若紧邻前一个字符是 '[' 则跳过，避免提前按单括号匹配并漏出多余的 ']'。
+const SINGLE_BRACKET_TOKENS = new Set(['[TOOL_CALL]', '[/TOOL_CALL]', '[/tool_call]']);
+
+function findEarliestToken(buf, tokens) {
+  let best = null;
+  for (const t of tokens) {
+    let from = 0;
+    for (;;) {
+      const i = buf.indexOf(t, from);
+      if (i < 0) break;
+      if (SINGLE_BRACKET_TOKENS.has(t) && i > 0 && buf[i - 1] === '[') {
+        from = i + 1;
+        continue;
+      }
+      if (!best || i < best.idx || (i === best.idx && t.length > best.token.length)) {
+        best = { idx: i, token: t };
+      }
+      break;
+    }
+  }
+  return best;
+}
+
+function partialSuffix(buf, token) {
+  const max = Math.min(buf.length, token.length - 1);
+  for (let k = max; k > 0; k--) {
+    if (buf.endsWith(token.slice(0, k))) return k;
+  }
+  return 0;
+}
+
+function maxPartialSuffix(buf) {
+  let keep = 0;
+  for (const t of ALL_TOKENS) keep = Math.max(keep, partialSuffix(buf, t));
+  return keep;
+}
+
+// 可能是 "<function" 或代码围栏等结构的前缀（需要继续等待后续分片）
+function isPossibleTagPrefix(s) {
+  if (!s) return true;
+  if ('<function'.startsWith(s)) return true;
+  if (s === '`' || s === '``' || s === '```' || /^```[a-zA-Z0-9_-]*\s*$/.test(s)) return true;
+  return false;
+}
+
+function isFenceLine(line) {
+  return /^```[a-zA-Z0-9_-]*\s*$/.test(line);
+}
+
 export class ToolCallParser {
   constructor() {
     this.buf = '';
     this.inTag = false;
     this.openTag = '';
-    this.closeTag = '';
+    this.emittedInTag = false;
   }
 
   reset() {
     this.buf = '';
     this.inTag = false;
     this.openTag = '';
-    this.closeTag = '';
+    this.emittedInTag = false;
   }
 
   _parseCalls(raw) {
@@ -107,112 +208,244 @@ export class ToolCallParser {
     // OpenAI / JSON 风格：{"name":"x","arguments":{...}}
     const obj = extractJsonObject(s);
     if (obj) {
-      const name = obj.name || obj.function || obj.tool || obj.tool_name;
-      let args = obj.arguments ?? obj.args ?? obj.parameters ?? obj.input;
-      if (args === undefined) {
-        const rest = Object.assign({}, obj);
-        delete rest.name;
-        delete rest.function;
-        delete rest.tool;
-        delete rest.tool_name;
-        args = rest;
-      }
-      const c = normalizeCall(typeof name === 'object' && name ? (name.name || '') : name, args);
+      const c = callFromObject(obj);
       if (c) return [c];
     }
     return [];
   }
 
+  _emitTool(out, call) {
+    out.push({ type: 'tool', call });
+    this.emittedInTag = true;
+  }
+
+  _emitArray(out, arr) {
+    let any = false;
+    for (const item of arr) {
+      const c = callFromObject(item);
+      if (c) { out.push({ type: 'tool', call: c }); any = true; }
+    }
+    if (any) this.emittedInTag = true;
+    return any;
+  }
+
+  // 把当前标签内容按原始文本输出并退出标签状态
+  _degradeText(out, suffixToken = '') {
+    const body = this.buf;
+    this.buf = '';
+    const open = this.openTag;
+    this.inTag = false;
+    this.openTag = '';
+    this.emittedInTag = false;
+    if (body.trim() || suffixToken) out.push({ type: 'text', text: open + body + suffixToken });
+  }
+
+  _degradeToBoundary(out, ev) {
+    const body = this.buf.slice(0, ev.idx);
+    const tail = ev.token;
+    this.buf = this.buf.slice(ev.idx + ev.token.length);
+    const open = this.openTag;
+    this.inTag = false;
+    this.openTag = '';
+    this.emittedInTag = false;
+    out.push({ type: 'text', text: open + body + tail });
+  }
+
+  _flush(out, final) {
+    for (;;) {
+      if (!this.inTag) {
+        const open = findEarliestToken(this.buf, OPEN_TOKENS);
+        const close = findEarliestToken(this.buf, CLOSE_TOKENS);
+        let ev = null;
+        let kind = '';
+        if (open && (!close || open.idx <= close.idx)) { ev = open; kind = 'open'; }
+        else if (close) { ev = close; kind = 'close'; }
+
+        if (ev) {
+          const pre = this.buf.slice(0, ev.idx);
+          if (pre && pre.trim()) out.push({ type: 'text', text: pre });
+          this.buf = this.buf.slice(ev.idx + ev.token.length);
+          if (kind === 'open') {
+            this.inTag = true;
+            this.openTag = ev.token;
+            this.emittedInTag = false;
+            this.buf = this.buf.replace(/^[ \t]*\r?\n/, '');
+          } else {
+            // 丢弃游离结束标记后的换行
+            this.buf = this.buf.replace(/^[ \t]*\r?\n?/, '');
+          }
+          continue;
+        }
+        if (this.buf === '') break;
+        if (final) {
+          if (this.buf.trim()) out.push({ type: 'text', text: this.buf });
+          this.buf = '';
+          break;
+        }
+        const keep = maxPartialSuffix(this.buf);
+        const safe = this.buf.slice(0, this.buf.length - keep);
+        if (safe) out.push({ type: 'text', text: safe });
+        this.buf = this.buf.slice(this.buf.length - keep);
+        break;
+      }
+
+      // ---- 标签内 ----
+      // 去掉无意义的空白与可选的代码围栏
+      const wsMatch = this.buf.match(/^[ \t\r\n]+/);
+      if (wsMatch) this.buf = this.buf.slice(wsMatch[0].length);
+      if (this.buf.startsWith('`')) {
+        const nl = this.buf.indexOf('\n');
+        if (nl >= 0) {
+          const firstLine = this.buf.slice(0, nl);
+          if (isFenceLine(firstLine)) this.buf = this.buf.slice(nl + 1);
+        } else if (isFenceLine(this.buf)) {
+          if (!final) break; // 等待围栏行后续内容
+          this.buf = ''; // 流结束时只有孤立围栏，直接丢弃
+        } else if (this.buf.startsWith('```')) {
+          this.buf = this.buf.slice(3); // 例如 ```[[/TOOL_CALL]]
+        } else {
+          if (!final) break; // 可能是 ```json 等仍在到达
+          this.buf = this.buf.replace(/^`+[a-zA-Z0-9_-]*\s*/, '');
+        }
+      }
+      if (this.buf === '') {
+        if (final) { this._degradeText(out); break; }
+        break;
+      }
+
+      // 连续的开/闭标记
+      const atOpen = OPEN_TOKENS.find((t) => this.buf.startsWith(t));
+      if (atOpen) {
+        this.buf = this.buf.slice(atOpen.length);
+        this.openTag = atOpen;
+        this.emittedInTag = false;
+        continue;
+      }
+      const atClose = CLOSE_TOKENS.find((t) => this.buf.startsWith(t));
+      if (atClose) {
+        this.buf = this.buf.slice(atClose.length);
+        this.inTag = false;
+        this.openTag = '';
+        this.emittedInTag = false;
+        continue;
+      }
+
+      // <function ...> 旧格式
+      if (this.buf.startsWith('<function')) {
+        const endFn = this.buf.indexOf('</function>');
+        if (endFn >= 0) {
+          const seg = this.buf.slice(0, endFn + '</function>'.length);
+          const calls = this._parseCalls(seg);
+          if (calls.length) for (const c of calls) this._emitTool(out, c);
+          else out.push({ type: 'text', text: seg });
+          this.buf = this.buf.slice(seg.length);
+          continue;
+        }
+        if (final) { this._degradeText(out); continue; }
+        break; // 等待 </function> 或更多分片
+      }
+
+      // JSON 调用
+      if (this.buf[0] === '{' || this.buf[0] === '[') {
+        const end = scanJsonValueEnd(this.buf, 0);
+        if (end < 0) {
+          const b = findEarliestToken(this.buf, ALL_TOKENS);
+          if (b) { this._degradeToBoundary(out, b); continue; }
+          if (final) { this._degradeText(out); continue; }
+          break;
+        }
+        const raw = this.buf.slice(0, end);
+        let parsed = null;
+        let parseErr = false;
+        try { parsed = JSON.parse(raw); } catch { parseErr = true; }
+        if (!parseErr && parsed && typeof parsed === 'object') {
+          if (Array.isArray(parsed)) {
+            const ok = this._emitArray(out, parsed);
+            if (ok) { this.buf = this.buf.slice(end); continue; }
+          } else {
+            const call = callFromObject(parsed);
+            if (call) {
+              this._emitTool(out, call);
+              this.buf = this.buf.slice(end);
+              continue;
+            }
+          }
+        }
+        // 平衡但非法 / 不是工具调用：降级
+        const b = findEarliestToken(this.buf, ALL_TOKENS);
+        if (b) { this._degradeToBoundary(out, b); continue; }
+        if (final) { this._degradeText(out); continue; }
+        break;
+      }
+
+      // 其他内容：可能是 <function / 围栏 / 标记前缀，或标签内杂文本
+      if (isPossibleTagPrefix(this.buf)) {
+        if (final) { this._degradeText(out); continue; }
+        break;
+      }
+      const tok = findEarliestToken(this.buf, ALL_TOKENS);
+      if (tok && tok.idx > 0) {
+        const body = this.buf.slice(0, tok.idx);
+        if (this.emittedInTag) {
+          if (body.trim()) out.push({ type: 'text', text: body });
+          this.buf = this.buf.slice(tok.idx);
+          if (OPEN_TOKENS.includes(tok.token)) {
+            this.buf = this.buf.slice(tok.token.length);
+            this.openTag = tok.token;
+            this.emittedInTag = false;
+          } else {
+            this.buf = this.buf.slice(tok.token.length);
+            this.inTag = false;
+            this.openTag = '';
+            this.emittedInTag = false;
+          }
+          continue;
+        }
+        const calls = this._parseCalls(body);
+        if (calls.length) {
+          for (const c of calls) this._emitTool(out, c);
+          this.buf = this.buf.slice(tok.idx);
+          if (OPEN_TOKENS.includes(tok.token)) {
+            this.buf = this.buf.slice(tok.token.length);
+            this.openTag = tok.token;
+            this.emittedInTag = false;
+          } else {
+            this.buf = this.buf.slice(tok.token.length);
+            this.inTag = false;
+            this.openTag = '';
+            this.emittedInTag = false;
+          }
+          continue;
+        }
+        this._degradeToBoundary(out, tok);
+        continue;
+      }
+      if (this.buf.length > 64) {
+        this._degradeText(out);
+        continue;
+      }
+      if (final) { this._degradeText(out); continue; }
+      // 分片太小，先等更多字符再判断（例如 "<"、"<f" 等）
+      break;
+    }
+  }
+
   feed(text) {
     this.buf += String(text ?? '');
     const out = [];
-    while (this.buf.length) {
-      if (!this.inTag) {
-        let idx = -1;
-        let openTag = '';
-        for (const tag of OPEN_TAGS) {
-          const i = this.buf.indexOf(tag);
-          if (i >= 0 && (idx < 0 || i < idx)) { idx = i; openTag = tag; }
-        }
-        if (idx < 0) {
-          let keep = 0;
-          for (const tag of OPEN_TAGS) keep = Math.max(keep, partialSuffix(this.buf, tag));
-          const safe = this.buf.slice(0, this.buf.length - keep);
-          if (safe) out.push({ type: 'text', text: safe });
-          this.buf = this.buf.slice(this.buf.length - keep);
-          break;
-        }
-        if (idx > 0) out.push({ type: 'text', text: this.buf.slice(0, idx) });
-        this.inTag = true;
-        this.openTag = openTag;
-        this.closeTag = openTag === TOOL_CALL_OPEN ? TOOL_CALL_CLOSE : LEGACY_CLOSE;
-        this.buf = this.buf.slice(idx + openTag.length);
-        continue;
-      }
-      // 必须在同一个缓冲区里找结束标记，才能处理被流式分片切开的标签。
-      const cidx = this.buf.indexOf(this.closeTag);
-      if (cidx < 0) break;
-      const body = this.buf.slice(0, cidx);
-      this.buf = this.buf.slice(cidx + this.closeTag.length);
-      const calls = this._parseCalls(body);
-      if (calls.length) {
-        for (const call of calls) out.push({ type: 'tool', call });
-      } else if (body.trim()) {
-        out.push({ type: 'text', text: this.openTag + body + this.closeTag });
-      }
-      this.inTag = false;
-      this.openTag = '';
-      this.closeTag = '';
-    }
+    this._flush(out, false);
     return out;
   }
 
   end() {
     const out = [];
-    if (this.inTag) {
-      const calls = this._parseCalls(this.buf);
-      if (calls.length) {
-        for (const call of calls) out.push({ type: 'tool', call });
-      } else if (this.buf.trim()) {
-        out.push({ type: 'text', text: this.openTag + this.buf + this.closeTag });
-      }
-      this.buf = '';
-      this.inTag = false;
-      this.openTag = '';
-      this.closeTag = '';
-    }
-    if (this.buf) {
-      const rest = this.buf;
-      this.buf = '';
-      let idx = -1;
-      let openTag = '';
-      for (const tag of OPEN_TAGS) {
-        const i = rest.indexOf(tag);
-        if (i >= 0 && (idx < 0 || i < idx)) { idx = i; openTag = tag; }
-      }
-      if (idx >= 0) {
-        if (idx > 0) out.push({ type: 'text', text: rest.slice(0, idx) });
-        const body = rest.slice(idx + openTag.length);
-        const calls = this._parseCalls(body);
-        if (calls.length) {
-          for (const call of calls) out.push({ type: 'tool', call });
-          return out;
-        }
-        if (body.trim()) out.push({ type: 'text', text: openTag + body });
-        return out;
-      }
-      if (rest.trim()) out.push({ type: 'text', text: rest });
-    }
+    this._flush(out, true);
+    this.inTag = false;
+    this.openTag = '';
+    this.emittedInTag = false;
+    this.buf = '';
     return out;
   }
-}
-
-function partialSuffix(buf, token) {
-  const max = Math.min(buf.length, token.length - 1);
-  for (let k = max; k > 0; k--) {
-    if (buf.endsWith(token.slice(0, k))) return k;
-  }
-  return 0;
 }
 
 // 同步解析完整文本（非流式用）
