@@ -192,6 +192,53 @@ class LenientParser {
     }
   }
 
+  // 修复“对象提前闭合、后续字段落在数组层级”的写法：
+  //   [{...,"options":[...]},"multiSelect":false},{"question":...}]
+  // 把数组层级里形如 "key": value 的字段并回前一个对象元素，并吞掉多余的 '}'
+  mergeDanglingObjectFields(arr) {
+    const s = this.s;
+    const n = this.n;
+    const last = arr[arr.length - 1];
+    if (!last || typeof last !== 'object' || Array.isArray(last)) return false;
+    let merged = false;
+    for (;;) {
+      const save = this.i;
+      this.skipWs();
+      if (s[this.i] !== ',') { this.i = save; return merged; }
+      if (!this.looksLikeKeyAfterComma(this.i)) { this.i = save; return merged; }
+      this.i++;
+      this.skipWs();
+      let key;
+      if (s[this.i] === '"' || s[this.i] === "'") {
+        key = this.parseString((idx) => s[this.nextNonWs(idx + 1)] === ':');
+      } else {
+        const start = this.i;
+        while (this.i < n && !/[\s:{}[\],]/.test(s[this.i])) this.i++;
+        key = s.slice(start, this.i);
+      }
+      if (key === undefined) { this.i = save; return merged; }
+      this.skipWs();
+      if (s[this.i] !== ':') { this.i = save; return merged; }
+      this.i++;
+      const val = this.parseValue(false);
+      if (val === undefined) { this.i = save; return merged; }
+      last[key] = val;
+      merged = true;
+      this.skipWs();
+      // 吞掉对象提前闭合的多余 '}'
+      if (s[this.i] === '}') {
+        this.i++;
+        this.skipWs();
+      }
+      if (s[this.i] === ',') {
+        if (this.looksLikeKeyAfterComma(this.i)) continue; // 同一对象还有漏出的字段
+        this.i++; // 消费元素间逗号，回到数组循环
+        return true;
+      }
+      return true;
+    }
+  }
+
   parseArray() {
     const s = this.s;
     const n = this.n;
@@ -204,6 +251,7 @@ class LenientParser {
       const val = this.parseValue(true);
       if (val === undefined) return undefined;
       arr.push(val);
+      if (this.mergeDanglingObjectFields(arr)) continue;
       this.skipWs();
       if (this.i >= n) return this.allowUnclosed ? arr : undefined;
       if (s[this.i] === ',') { this.i++; continue; }
