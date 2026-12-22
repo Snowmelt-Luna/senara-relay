@@ -68,6 +68,12 @@
 </details>
 
 <details>
+<summary><b>项目使用什么许可证？</b></summary>
+
+本项目基于 [MIT License](../LICENSE) 开源，可自由使用、修改与分发；上游适配代码（`upstream/cas_des.js` 等）的使用请同时遵守[安全与合规](SECURITY.md)中的校园使用说明。
+</details>
+
+<details>
 <summary><b>还有问题？</b></summary>
 
 - 先看[运维与排障](OPERATIONS.md)

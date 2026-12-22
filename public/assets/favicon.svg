@@ -1,5 +1,69 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#7A5B2F"/>
-  <path d="M40.5 23.4c-2.4-3-5.9-4.4-9.8-4.4-5.9 0-9.6 3-9.6 7.1 0 3.9 2.8 5.8 8.9 7.1 5.5 1.1 7.8 2.4 7.8 5.2 0 3-2.8 5-7.4 5-4.3 0-7.6-1.5-9.8-4.3" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
-  <circle cx="43.5" cy="42.5" r="2.2" fill="#E0CBA6"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#fdfbf6"/>
+    <stop offset="0.5" stop-color="#f5efe2"/>
+    <stop offset="1" stop-color="#e4d7c0"/>
+  </linearGradient>
+  <radialGradient id="paper" cx="50%" cy="34%" r="72%">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0.9"/>
+    <stop offset="0.55" stop-color="#ffffff" stop-opacity="0.28"/>
+    <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="brassRing" x1="0.1" y1="0" x2="0.9" y2="1">
+    <stop offset="0" stop-color="#ecd3a2"/>
+    <stop offset="0.3" stop-color="#c9a874"/>
+    <stop offset="0.62" stop-color="#8f6a3a"/>
+    <stop offset="0.82" stop-color="#b08650"/>
+    <stop offset="1" stop-color="#e2c390"/>
+  </linearGradient>
+  <linearGradient id="brassS" x1="0.2" y1="0" x2="0.8" y2="1">
+    <stop offset="0" stop-color="#edd5a6"/>
+    <stop offset="0.4" stop-color="#c19a63"/>
+    <stop offset="0.75" stop-color="#8a6335"/>
+    <stop offset="1" stop-color="#6f5229"/>
+  </linearGradient>
+  <radialGradient id="dotFill" cx="35%" cy="30%" r="75%">
+    <stop offset="0" stop-color="#f3dfb8"/>
+    <stop offset="0.6" stop-color="#c9a874"/>
+    <stop offset="1" stop-color="#8a6335"/>
+  </radialGradient>
+  <radialGradient id="dotGlow" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#e7c88f" stop-opacity="0.45"/>
+    <stop offset="1" stop-color="#e7c88f" stop-opacity="0"/>
+  </radialGradient>
+  <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+    <feDropShadow dx="0" dy="2.5" stdDeviation="2.6" flood-color="#6b4f28" flood-opacity="0.30"/>
+  </filter>
+  <filter id="ringShadow" x="-15%" y="-15%" width="130%" height="130%">
+    <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#6b4f28" flood-opacity="0.26"/>
+  </filter>
+  <filter id="innerSoft" x="-10%" y="-10%" width="120%" height="120%">
+    <feDropShadow dx="0" dy="-1.2" stdDeviation="1.2" flood-color="#ffffff" flood-opacity="0.65"/>
+  </filter>
+</defs>
+
+<!-- tile -->
+<rect x="10" y="10" width="492" height="492" rx="112" fill="url(#bg)"/>
+<rect x="10" y="10" width="492" height="492" rx="112" fill="url(#paper)"/>
+<rect x="11" y="11" width="490" height="490" rx="111" fill="none" stroke="#c9b590" stroke-width="2.4" stroke-opacity="0.95"/>
+<rect x="26" y="26" width="460" height="460" rx="98" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-opacity="0.75"/>
+
+<!-- seal rings -->
+<circle cx="256" cy="246" r="166" fill="none" stroke="url(#brassRing)" stroke-width="10" filter="url(#ringShadow)"/>
+<circle cx="256" cy="246" r="150" fill="none" stroke="#a88351" stroke-width="1.6" stroke-opacity="0.8"/>
+<circle cx="256" cy="246" r="146" fill="none" stroke="#ffffff" stroke-width="1" stroke-opacity="0.35"/>
+
+<!-- serif S -->
+<g transform="translate(168.769 342.927) scale(0.13802 -0.13802)">
+  <path d="M1144 462Q1144 297 1050 171Q968 60 835 6Q713 -44 544 -44Q334 -44 132 52L120 74Q148 189 148 401L158 411H222L231 401V378Q231 322 243 230Q279 166 372 120Q469 72 574 72Q772 72 848 210Q887 281 887 357Q887 485 780 540Q727 567 609 585Q342 626 258 688Q131 782 131 979Q131 1184 269 1306Q415 1434 675 1434Q909 1434 1053 1359L1060 1335Q1036 1216 1031 1049L1020 1039H957L947 1049Q944 1169 937 1205Q906 1252 829 1285Q747 1319 658 1319Q524 1319 446 1248Q373 1181 373 1075Q373 960 456 906Q510 871 711 839Q732 836 828 819Q887 809 937 790Q1038 752 1089 674Q1144 589 1144 462Z" fill="url(#brassS)" filter="url(#softShadow)"/>
+</g>
+<g transform="translate(168.769 341.327) scale(0.13802 -0.13802)">
+  <path d="M1144 462Q1144 297 1050 171Q968 60 835 6Q713 -44 544 -44Q334 -44 132 52L120 74Q148 189 148 401L158 411H222L231 401V378Q231 322 243 230Q279 166 372 120Q469 72 574 72Q772 72 848 210Q887 281 887 357Q887 485 780 540Q727 567 609 585Q342 626 258 688Q131 782 131 979Q131 1184 269 1306Q415 1434 675 1434Q909 1434 1053 1359L1060 1335Q1036 1216 1031 1049L1020 1039H957L947 1049Q944 1169 937 1205Q906 1252 829 1285Q747 1319 658 1319Q524 1319 446 1248Q373 1181 373 1075Q373 960 456 906Q510 871 711 839Q732 836 828 819Q887 809 937 790Q1038 752 1089 674Q1144 589 1144 462Z" fill="none" stroke="#fbeed4" stroke-width="5" stroke-opacity="0.22"/>
+</g>
+
+<!-- accent dot -->
+<circle cx="338" cy="329" r="21" fill="url(#dotGlow)"/>
+<circle cx="338" cy="329" r="9" fill="url(#dotFill)" filter="url(#softShadow)"/>
+<circle cx="335.4" cy="326" r="2.5" fill="#fff6e2" fill-opacity="0.65"/>
 </svg>

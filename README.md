@@ -15,6 +15,7 @@
 [![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A522.5-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen?style=flat-square)](package.json)
 [![OpenAI Compatible](https://img.shields.io/badge/API-OpenAI%20Compatible-412991?style=flat-square&logo=openai&logoColor=white)](docs/API.md)
+[![License](https://img.shields.io/badge/license-MIT-2f6b4f?style=flat-square)](LICENSE)
 
 [⚡ 快速体验](#-快速体验) · [📸 界面实拍](#-界面实拍) · [✨ 为什么选它](#-为什么选择-senara-relay) · [🗺️ 系统架构](#-系统架构) · [📚 文档导航](#-文档导航) · [🚀 开始部署](#-开始部署)
 
@@ -189,6 +190,6 @@ node --disable-warning=ExperimentalWarning server.mjs
 
 [在线体验](https://api.senara-lura.duckdns.org/) · [Releases](https://github.com/Snowmelt-Luna/senara-relay/releases) · [Issues](https://github.com/Snowmelt-Luna/senara-relay/issues) · [Star](https://github.com/Snowmelt-Luna/senara-relay)
 
-<sub>未附带许可证文件；如需公开分发请先补充 LICENSE。</sub>
+<sub>MIT License © 2026 Snowmelt-Luna · 详见 <a href="LICENSE">LICENSE</a></sub>
 
 </div>
