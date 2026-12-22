@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { appendFileSync } from 'node:fs';
 import { db, parseChannelConfig, splitModels, getSetting, getSettingInt, localDay } from './db.mjs';
 import { env, nowSec } from './env.mjs';
 import {
@@ -554,6 +555,7 @@ async function runStream(ctx) {
   let aborted = false;
   let toolCalls = 0;
   let sentRole = false;
+  const rawChunks = [];
 
   const writeData = (obj) => { if (!res.writableEnded) res.write('data: ' + JSON.stringify(obj) + '\n\n'); };
   const chunk = (delta, finish = null) => ({
@@ -599,6 +601,7 @@ async function runStream(ctx) {
           if (txt) {
             if (!ttft) ttft = Date.now() - t0;
             content += txt;
+            rawChunks.push(txt);
             if (hasTools) {
               const evts = parser.feed(txt);
               for (const ev of evts) {
@@ -689,6 +692,26 @@ async function runStream(ctx) {
   }
 
   const latency = Date.now() - t0;
+
+  // 工具调用标记出现在普通文本里（解析未能产出 tool_calls）时落盘原始文本，
+  // 便于定位模型输出的真实字符形态；仅异常时写入，正常请求零开销
+  if (toolCalls === 0 && /\[\[\s*\/?\s*TOOL_CALL|<\/?tool_call|<\/?previous_tool_call/i.test(content)) {
+    try {
+      const rec = {
+        ts: new Date().toISOString(),
+        requestId: ctx.requestId,
+        hasTools,
+        toolCalls,
+        contentLen: content.length,
+        content,
+        chunks: rawChunks,
+      };
+      appendFileSync(new URL('../data/toolcall-leaks.log', import.meta.url), JSON.stringify(rec) + '\n');
+      console.error('[toolcall-leak] request_id=' + ctx.requestId + ' hasTools=' + hasTools + ' len=' + content.length + ' preview=' + JSON.stringify(content.slice(0, 300)));
+    } catch (e) {
+      console.error('[toolcall-leak] log failed:', e && e.message);
+    }
+  }
 
   if (aborted) {
     try { res.end(); } catch {}
