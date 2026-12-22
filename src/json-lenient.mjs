@@ -25,10 +25,13 @@ const CONTROL_IN_STRING_RE = /[\u0000-\u001F]/;
 const IDENT_KEY_RE = /[A-Za-z0-9_$.-]/;
 
 class LenientParser {
-  constructor(s) {
+  constructor(s, allowUnclosed = false) {
     this.s = s;
     this.i = 0;
     this.n = s.length;
+    // allowUnclosed: 允许对象/数组在输入末尾缺少右括号（模型漏写收尾括号）；
+    // 仅在遇到结束标记或流结束时启用，字符串仍必须正常闭合
+    this.allowUnclosed = allowUnclosed;
   }
 
   skipWs() {
@@ -158,7 +161,7 @@ class LenientParser {
     const obj = {};
     for (;;) {
       this.skipWs();
-      if (this.i >= n) return undefined;
+      if (this.i >= n) return this.allowUnclosed ? obj : undefined;
       if (s[this.i] === '}') { this.i++; return obj; }
       let key;
       if (s[this.i] === '"' || s[this.i] === "'") {
@@ -180,7 +183,7 @@ class LenientParser {
       if (val === undefined) return undefined;
       obj[key] = val;
       this.skipWs();
-      if (this.i >= n) return undefined;
+      if (this.i >= n) return this.allowUnclosed ? obj : undefined;
       if (s[this.i] === ',') { this.i++; continue; }
       if (s[this.i] === '}') { this.i++; return obj; }
       // 缺失逗号：下一个字符像新键则继续，否则失败
@@ -196,13 +199,13 @@ class LenientParser {
     const arr = [];
     for (;;) {
       this.skipWs();
-      if (this.i >= n) return undefined;
+      if (this.i >= n) return this.allowUnclosed ? arr : undefined;
       if (s[this.i] === ']') { this.i++; return arr; }
       const val = this.parseValue(true);
       if (val === undefined) return undefined;
       arr.push(val);
       this.skipWs();
-      if (this.i >= n) return undefined;
+      if (this.i >= n) return this.allowUnclosed ? arr : undefined;
       if (s[this.i] === ',') { this.i++; continue; }
       if (s[this.i] === ']') { this.i++; return arr; }
       // 缺失逗号：下一个字符像新值则继续
@@ -292,7 +295,8 @@ function decodeJsonEscapes(raw) {
 
 // 解析一段（可能不规范的）JSON 值；成功返回对象/数组/标量，失败返回 undefined。
 // 必须完整消费输入（尾部仅允许空白），避免把被截断的片段误当完整结果。
-export function parseJsonLenient(text) {
+export function parseJsonLenient(text, opts = {}) {
+  const allowUnclosed = !!(opts && opts.allowUnclosed);
   const s = String(text ?? '').replace(/^\uFEFF/, '');
   const trimmed = s.trim();
   if (!trimmed) return undefined;
@@ -300,7 +304,7 @@ export function parseJsonLenient(text) {
     const v = JSON.parse(trimmed);
     if (v !== undefined) return v;
   } catch {}
-  const p = new LenientParser(trimmed);
+  const p = new LenientParser(trimmed, allowUnclosed);
   let v;
   try {
     v = p.parseValue(false);

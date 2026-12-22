@@ -556,6 +556,8 @@ async function runStream(ctx) {
   let toolCalls = 0;
   let sentRole = false;
   const rawChunks = [];
+  const evStat = {};
+  const evSamples = [];
 
   const writeData = (obj) => { if (!res.writableEnded) res.write('data: ' + JSON.stringify(obj) + '\n\n'); };
   const chunk = (delta, finish = null) => ({
@@ -595,6 +597,15 @@ async function runStream(ctx) {
       for await (const j of picked.iter) {
         if (ac.signal.aborted) { aborted = true; break; }
         const ev = j && j.event;
+        {
+          const k = String(ev || '(none)');
+          evStat[k] = (evStat[k] || 0) + 1;
+          if (evSamples.length < 60) {
+            let preview = '';
+            try { preview = JSON.stringify(j).slice(0, 180); } catch {}
+            evSamples.push({ event: k, keys: j && typeof j === 'object' ? Object.keys(j).join(',') : '', preview });
+          }
+        }
         if (ev === 'error') throw new Error(j.message || '上游返回错误');
         if (ev === 'message' || ev === 'agent_message' || ev === 'text_chunk') {
           const txt = j.answer ?? (j.data && (j.data.text ?? j.data.answer)) ?? j.text ?? '';
@@ -710,6 +721,25 @@ async function runStream(ctx) {
       console.error('[toolcall-leak] request_id=' + ctx.requestId + ' hasTools=' + hasTools + ' len=' + content.length + ' preview=' + JSON.stringify(content.slice(0, 300)));
     } catch (e) {
       console.error('[toolcall-leak] log failed:', e && e.message);
+    }
+  }
+
+  // 上游报告了 completion tokens 但没收到任何可展示文本（客户端看到空回复）时记录事件统计
+  if (content.length === 0 && usage && Number(usage.completion_tokens || 0) > 0) {
+    try {
+      const rec = {
+        ts: new Date().toISOString(),
+        requestId: ctx.requestId,
+        kind: 'empty',
+        hasTools,
+        usage,
+        evStat,
+        evSamples,
+      };
+      appendFileSync(new URL('../data/toolcall-leaks.log', import.meta.url), JSON.stringify(rec) + '\n');
+      console.error('[empty-reply] request_id=' + ctx.requestId + ' usage=' + JSON.stringify(usage) + ' evStat=' + JSON.stringify(evStat));
+    } catch (e) {
+      console.error('[empty-reply] log failed:', e && e.message);
     }
   }
 

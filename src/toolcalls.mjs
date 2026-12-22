@@ -53,6 +53,12 @@ function extractJsonObject(text) {
   return null;
 }
 
+function isToolPayload(v) {
+  if (!v || typeof v !== 'object') return false;
+  if (Array.isArray(v)) return v.some((item) => callFromObject(item));
+  return !!callFromObject(v);
+}
+
 // 先严格解析，失败再宽松修复；成功返回对象/数组，失败返回 null
 function parseJsonStrictThenLenient(raw) {
   try {
@@ -394,6 +400,19 @@ export class ToolCallParser {
           if (lenientEnd > 0) {
             const v = parseJsonStrictThenLenient(this.buf.slice(0, lenientEnd));
             if (v) { end = lenientEnd; parsed = v; }
+          }
+        }
+        if (!parsed) {
+          // 模型漏写收尾的 } / ]：仅在遇到结束标记之前或流已结束时，
+          // 允许宽松解析自动补齐括号；字符串未闭合或结构不全仍不产出
+          const closeTok = findEarliestToken(this.buf, CLOSE_TOKENS);
+          const cut = closeTok && closeTok.idx > 0 ? closeTok.idx : (final ? this.buf.length : -1);
+          if (cut > 0) {
+            const v = parseJsonLenient(this.buf.slice(0, cut).trimEnd(), { allowUnclosed: true });
+            if (isToolPayload(v)) {
+              parsed = v;
+              end = closeTok && closeTok.idx > 0 ? cut + closeTok.token.length : this.buf.length;
+            }
           }
         }
         if (parsed) {
