@@ -20,6 +20,11 @@ import { checkTokenLimits, recordTokenHit, acquireInflight, releaseInflight } fr
 import { calcCost } from './billing.mjs';
 import { buildCacheKey, getCached, setCached } from './cache.mjs';
 
+// 上游偶发“空回复”（usage 有 completion_tokens 但无文本）时的重试与兜底
+const MAX_EMPTY_RETRIES = 2;
+const EMPTY_RETRY_BUDGET_MS = 60000;
+const EMPTY_REPLY_NOTICE = '（上游本次未返回内容，请重试）';
+
 export function authenticateToken(req) {
   const h = req.headers['authorization'] || req.headers['x-api-key'] || '';
   const m = /^Bearer\s+(.+)$/i.exec(String(h));
@@ -555,9 +560,11 @@ async function runStream(ctx) {
   let aborted = false;
   let toolCalls = 0;
   let sentRole = false;
+  let emptyRetries = 0;
   const rawChunks = [];
   const evStat = {};
   const evSamples = [];
+  const evAnswers = [];
 
   const writeData = (obj) => { if (!res.writableEnded) res.write('data: ' + JSON.stringify(obj) + '\n\n'); };
   const chunk = (delta, finish = null) => ({
@@ -592,61 +599,95 @@ async function runStream(ctx) {
   writeChunk({ role: 'assistant', content: '' });
   sentRole = true;
 
-  try {
-    if (picked.kind === 'dify') {
-      for await (const j of picked.iter) {
-        if (ac.signal.aborted) { aborted = true; break; }
-        const ev = j && j.event;
-        {
-          const k = String(ev || '(none)');
-          evStat[k] = (evStat[k] || 0) + 1;
-          if (evSamples.length < 60) {
-            let preview = '';
-            try { preview = JSON.stringify(j).slice(0, 180); } catch {}
-            evSamples.push({ event: k, keys: j && typeof j === 'object' ? Object.keys(j).join(',') : '', preview });
-          }
-        }
-        if (ev === 'error') throw new Error(j.message || '上游返回错误');
-        if (ev === 'message' || ev === 'agent_message' || ev === 'text_chunk') {
-          const txt = j.answer ?? (j.data && (j.data.text ?? j.data.answer)) ?? j.text ?? '';
-          if (txt) {
-            if (!ttft) ttft = Date.now() - t0;
-            content += txt;
-            rawChunks.push(txt);
-            if (hasTools) {
-              const evts = parser.feed(txt);
-              for (const ev of evts) {
-                if (ev.type === 'text') emitText(ev.text);
-                else if (ev.type === 'tool') { emitToolCall(ev.call, toolCalls); toolCalls++; }
-              }
-            } else emitText(txt);
-          }
-        } else if (ev === 'message_replace') {
-          const txt = j.answer || '';
-          if (txt && txt !== content) {
-            if (!ttft) ttft = Date.now() - t0;
-            content = txt;
-            if (hasTools) {
-              // 极少见：直接按完整文本重新解析
-              parser.reset();
-              const evts = parser.feed(txt);
-              for (const ev of evts) {
-                if (ev.type === 'text') emitText(ev.text);
-                else if (ev.type === 'tool') { emitToolCall(ev.call, toolCalls); toolCalls++; }
-              }
-            } else emitText(txt);
-          }
-        } else if (ev === 'message_end') {
-          const u = normUsage(j.metadata && j.metadata.usage);
-          if (u) usage = u;
-        } else if (ev === 'workflow_finished' && j.data && j.data.status === 'failed') {
-          throw new Error(j.data.error || '上游工作流失败');
+  const consumeDify = async (iter) => {
+    for await (const j of iter) {
+      if (ac.signal.aborted) { aborted = true; break; }
+      const ev = j && j.event;
+      const k = String(ev || '(none)');
+      evStat[k] = (evStat[k] || 0) + 1;
+      if (evSamples.length < 60) {
+        let preview = '';
+        try { preview = JSON.stringify(j).slice(0, 180); } catch {}
+        evSamples.push({ event: k, keys: j && typeof j === 'object' ? Object.keys(j).join(',') : '', preview });
+      }
+      if (ev === 'message' || ev === 'agent_message' || ev === 'text_chunk' || ev === 'message_replace') {
+        if (evAnswers.length < 12) {
+          const rawAns = j && j.answer;
+          evAnswers.push({
+            event: k,
+            hasAnswer: !!(j && Object.prototype.hasOwnProperty.call(j, 'answer')),
+            answerType: typeof rawAns,
+            answerLen: typeof rawAns === 'string' ? rawAns.length : null,
+            answerHead: typeof rawAns === 'string' ? rawAns.slice(0, 120) : null,
+            keys: j && typeof j === 'object' ? Object.keys(j).join(',') : '',
+          });
         }
       }
-      if (hasTools && !aborted) {
-        for (const ev of parser.end()) {
-          if (ev.type === 'text') emitText(ev.text);
-          else if (ev.type === 'tool') { emitToolCall(ev.call, toolCalls); toolCalls++; }
+      if (ev === 'error') throw new Error(j.message || '上游返回错误');
+      if (ev === 'message' || ev === 'agent_message' || ev === 'text_chunk') {
+        const txt = j.answer ?? (j.data && (j.data.text ?? j.data.answer)) ?? j.text ?? '';
+        if (txt) {
+          if (!ttft) ttft = Date.now() - t0;
+          content += txt;
+          rawChunks.push(txt);
+          if (hasTools) {
+            const evts = parser.feed(txt);
+            for (const evt of evts) {
+              if (evt.type === 'text') emitText(evt.text);
+              else if (evt.type === 'tool') { emitToolCall(evt.call, toolCalls); toolCalls++; }
+            }
+          } else emitText(txt);
+        }
+      } else if (ev === 'message_replace') {
+        const txt = j.answer || '';
+        if (txt && txt !== content) {
+          if (!ttft) ttft = Date.now() - t0;
+          content = txt;
+          if (hasTools) {
+            // 极少见：直接按完整文本重新解析
+            parser.reset();
+            const evts = parser.feed(txt);
+            for (const evt of evts) {
+              if (evt.type === 'text') emitText(evt.text);
+              else if (evt.type === 'tool') { emitToolCall(evt.call, toolCalls); toolCalls++; }
+            }
+          } else emitText(txt);
+        }
+      } else if (ev === 'message_end') {
+        const u = normUsage(j.metadata && j.metadata.usage);
+        if (u) usage = u;
+      } else if (ev === 'workflow_finished' && j.data && j.data.status === 'failed') {
+        throw new Error(j.data.error || '上游工作流失败');
+      }
+    }
+    if (hasTools && !aborted) {
+      for (const evt of parser.end()) {
+        if (evt.type === 'text') emitText(evt.text);
+        else if (evt.type === 'tool') { emitToolCall(evt.call, toolCalls); toolCalls++; }
+      }
+    }
+  };
+
+  try {
+    if (picked.kind === 'dify') {
+      let iter = picked.iter;
+      for (let attempt = 0; ; attempt++) {
+        await consumeDify(iter);
+        if (aborted || errored) break;
+        const emptyHere = content.trim() === '' && toolCalls === 0;
+        if (!emptyHere || attempt >= MAX_EMPTY_RETRIES) break;
+        if (Date.now() - t0 > EMPTY_RETRY_BUDGET_MS) break;
+        emptyRetries = attempt + 1;
+        try {
+          if (parser) parser.reset();
+          usage = null;
+          ttft = null;
+          const cfgRetry = parseChannelConfig(picked.ch);
+          const upRetry = await openUpstreamStream(picked.ch, cfgRetry, ctx);
+          iter = upRetry.iter;
+        } catch (e) {
+          console.error('[empty-retry] reopen failed:', e && e.message);
+          break;
         }
       }
     } else if (picked.kind === 'openai') {
@@ -724,25 +765,6 @@ async function runStream(ctx) {
     }
   }
 
-  // 上游报告了 completion tokens 但没收到任何可展示文本（客户端看到空回复）时记录事件统计
-  if (content.length === 0 && usage && Number(usage.completion_tokens || 0) > 0) {
-    try {
-      const rec = {
-        ts: new Date().toISOString(),
-        requestId: ctx.requestId,
-        kind: 'empty',
-        hasTools,
-        usage,
-        evStat,
-        evSamples,
-      };
-      appendFileSync(new URL('../data/toolcall-leaks.log', import.meta.url), JSON.stringify(rec) + '\n');
-      console.error('[empty-reply] request_id=' + ctx.requestId + ' usage=' + JSON.stringify(usage) + ' evStat=' + JSON.stringify(evStat));
-    } catch (e) {
-      console.error('[empty-reply] log failed:', e && e.message);
-    }
-  }
-
   if (aborted) {
     try { res.end(); } catch {}
     ctx.partialContent = content;
@@ -756,6 +778,29 @@ async function runStream(ctx) {
     try { res.end(); } catch {}
     finishLog(ctx, { channel: picked.ch, stream: true, status: 502, usage, ttft, latency, error: errored.message || String(errored), toolCalls });
     return;
+  }
+
+  // 重试后仍为空：记录上游事件诊断，并补一条可见提示，避免客户端只看到空白回复
+  if (content.trim() === '' && toolCalls === 0) {
+    try {
+      const rec = {
+        ts: new Date().toISOString(),
+        requestId: ctx.requestId,
+        kind: 'empty',
+        hasTools,
+        usage,
+        emptyRetries,
+        evStat,
+        evSamples,
+        evAnswers,
+      };
+      appendFileSync(new URL('../data/toolcall-leaks.log', import.meta.url), JSON.stringify(rec) + '\n');
+      console.error('[empty-reply] request_id=' + ctx.requestId + ' emptyRetries=' + emptyRetries + ' usage=' + JSON.stringify(usage) + ' evStat=' + JSON.stringify(evStat));
+    } catch (e) {
+      console.error('[empty-reply] log failed:', e && e.message);
+    }
+    content = EMPTY_REPLY_NOTICE;
+    emitText(content);
   }
 
   recordChannelSuccess(picked.ch, latency);
@@ -800,26 +845,38 @@ async function runNonStream(ctx) {
     try {
       if (ch.type === 'gzhu-dify') {
         const q = channelQuery(ctx, cfg);
-        const iter = ctx.useStudentSession
-          ? await startGzhuChatWithSession(cfg, q, ac.signal, ctx.actor)
-          : await startGzhuChat(cfg, q, ac.signal);
-        for await (const j of iter) {
-          const ev = j && j.event;
-          if (ev === 'error') throw new Error(j.message || '上游返回错误');
-          if (ev === 'message' || ev === 'agent_message' || ev === 'text_chunk') {
-            const txt = j.answer ?? (j.data && (j.data.text ?? j.data.answer)) ?? j.text ?? '';
-            if (txt) {
-              if (!ttft) ttft = Date.now() - t0;
-              content += txt;
+        for (let attempt = 0; ; attempt++) {
+          content = '';
+          usage = null;
+          ttft = null;
+          const iter = ctx.useStudentSession
+            ? await startGzhuChatWithSession(cfg, q, ac.signal, ctx.actor)
+            : await startGzhuChat(cfg, q, ac.signal);
+          for await (const j of iter) {
+            const ev = j && j.event;
+            if (ev === 'error') throw new Error(j.message || '上游返回错误');
+            if (ev === 'message' || ev === 'agent_message' || ev === 'text_chunk') {
+              const txt = j.answer ?? (j.data && (j.data.text ?? j.data.answer)) ?? j.text ?? '';
+              if (txt) {
+                if (!ttft) ttft = Date.now() - t0;
+                content += txt;
+              }
+            } else if (ev === 'message_replace') {
+              content = j.answer || '';
+            } else if (ev === 'message_end') {
+              const u = normUsage(j.metadata && j.metadata.usage);
+              if (u) usage = u;
+            } else if (ev === 'workflow_finished' && j.data && j.data.status === 'failed') {
+              throw new Error(j.data.error || '上游工作流失败');
             }
-          } else if (ev === 'message_replace') {
-            content = j.answer || '';
-          } else if (ev === 'message_end') {
-            const u = normUsage(j.metadata && j.metadata.usage);
-            if (u) usage = u;
-          } else if (ev === 'workflow_finished' && j.data && j.data.status === 'failed') {
-            throw new Error(j.data.error || '上游工作流失败');
           }
+          const emptyHere = content.trim() === '';
+          if (!emptyHere || attempt >= MAX_EMPTY_RETRIES) break;
+          if (Date.now() - t0 > EMPTY_RETRY_BUDGET_MS) break;
+        }
+        if (content.trim() === '') {
+          content = EMPTY_REPLY_NOTICE;
+          if (!ttft) ttft = Date.now() - t0;
         }
         picked = ch;
         break;
