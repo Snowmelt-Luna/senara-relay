@@ -9,7 +9,11 @@
 //   - 同一标签内连续多个 JSON 调用 / JSON 数组
 //   - <function=x>...</function> / <parameter=a>1</parameter>
 //   - 非法 JSON 降级为文本
+// 对模型手写的瑕疵 JSON（字符串内字面换行、未转义引号、尾随逗号等）
+// 优先经 json-lenient.mjs 宽松修复后再解析，修不动才降级为文本
 // ============================================================
+
+import { parseJsonLenient } from './json-lenient.mjs';
 
 export const TOOL_CALL_OPEN = '[[TOOL_CALL]]';
 export const TOOL_CALL_CLOSE = '[[/TOOL_CALL]]';
@@ -43,8 +47,43 @@ function extractJsonObject(text) {
       const o = JSON.parse(c);
       if (o && typeof o === 'object' && !Array.isArray(o)) return o;
     } catch {}
+    const o = parseJsonLenient(c);
+    if (o && typeof o === 'object' && !Array.isArray(o)) return o;
   }
   return null;
+}
+
+// 先严格解析，失败再宽松修复；成功返回对象/数组，失败返回 null
+function parseJsonStrictThenLenient(raw) {
+  try {
+    const v = JSON.parse(raw);
+    if (v && typeof v === 'object') return v;
+  } catch {}
+  const v = parseJsonLenient(raw);
+  return v && typeof v === 'object' ? v : null;
+}
+
+// 宽松定位：字符串里未转义引号会让严格扫描算错括号深度，
+// 此时从后往前尝试以 '}' / ']' 结尾的切片，返回第一个能宽松解析出
+// 工具调用结构的切片长度；找不到返回 -1（流式场景下继续等待后续分片）
+function findLenientJsonEnd(buf) {
+  const open = buf[0];
+  if (open !== '{' && open !== '[') return -1;
+  const close = open === '{' ? '}' : ']';
+  let tried = 0;
+  for (let i = buf.length - 1; i > 0 && tried < 60; i--) {
+    if (buf[i] !== close) continue;
+    tried++;
+    const sliceEnd = i + 1;
+    const parsed = parseJsonLenient(buf.slice(0, sliceEnd));
+    if (!parsed || typeof parsed !== 'object') continue;
+    if (Array.isArray(parsed)) {
+      if (parsed.some((item) => callFromObject(item))) return sliceEnd;
+    } else if (callFromObject(parsed)) {
+      return sliceEnd;
+    }
+  }
+  return -1;
 }
 
 function parseParameterTags(body) {
@@ -347,18 +386,17 @@ export class ToolCallParser {
 
       // JSON 调用
       if (this.buf[0] === '{' || this.buf[0] === '[') {
-        const end = scanJsonValueEnd(this.buf, 0);
-        if (end < 0) {
-          const b = findEarliestToken(this.buf, ALL_TOKENS);
-          if (b) { this._degradeToBoundary(out, b); continue; }
-          if (final) { this._degradeText(out); continue; }
-          break;
+        let end = scanJsonValueEnd(this.buf, 0);
+        let parsed = end > 0 ? parseJsonStrictThenLenient(this.buf.slice(0, end)) : null;
+        if (!parsed) {
+          // 严格扫描定位失败 / 严格+宽松解析都失败：尝试宽松定位完整切片
+          const lenientEnd = findLenientJsonEnd(this.buf);
+          if (lenientEnd > 0) {
+            const v = parseJsonStrictThenLenient(this.buf.slice(0, lenientEnd));
+            if (v) { end = lenientEnd; parsed = v; }
+          }
         }
-        const raw = this.buf.slice(0, end);
-        let parsed = null;
-        let parseErr = false;
-        try { parsed = JSON.parse(raw); } catch { parseErr = true; }
-        if (!parseErr && parsed && typeof parsed === 'object') {
+        if (parsed) {
           if (Array.isArray(parsed)) {
             const ok = this._emitArray(out, parsed);
             if (ok) { this.buf = this.buf.slice(end); continue; }
@@ -371,7 +409,7 @@ export class ToolCallParser {
             }
           }
         }
-        // 平衡但非法 / 不是工具调用：降级
+        // 尚未闭合（流式等待）或解析/结构失败：先看边界标记，流结束才降级为文本
         const b = findEarliestToken(this.buf, ALL_TOKENS);
         if (b) { this._degradeToBoundary(out, b); continue; }
         if (final) { this._degradeText(out); continue; }
