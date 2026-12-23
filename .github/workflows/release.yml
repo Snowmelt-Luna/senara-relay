@@ -96,7 +96,8 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
+          body_path: RELEASE_NOTES.md
+          generate_release_notes: false
           files: |
             dist/*.zip
             dist/SHA256SUMS.txt
-          generate_release_notes: true
